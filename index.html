@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142319">
+<meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
+<title>Interclasse ETESP · Organizador de jogos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="shell mast-inner">
+    <span class="brand"><span class="brand-mark" data-icon="whistle"></span> ATLÉTICA ETESP</span>
+    <span class="mast-label">INTERCLASSE</span>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="court-art" aria-hidden="true"><i></i><b></b></div>
+    <div class="hero-text">
+      <h1 id="page-title">Organizador<br>de jogos<span>.</span></h1>
+      <p>Cadastre os confrontos e organize a programação do dia.</p>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Confrontos">
+      <section class="panel setup">
+        <div class="section-title"><span class="section-icon" data-icon="plus"></span><h2 id="form-title">Novo confronto</h2></div>
+        <form id="match-form">
+          <label for="sport">Modalidade</label>
+          <select id="sport" name="sport" required><option value="">Selecione a modalidade</option></select>
+          <p class="sport-meta" id="sport-meta" hidden></p>
+          <div class="team-fields">
+            <div class="team-field" data-side="0"></div>
+            <div class="team-field" data-side="1"></div>
+          </div>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <div class="form-buttons">
+            <button class="button primary" id="submit-match" type="submit"><span data-icon="plus"></span> Adicionar confronto</button>
+            <button class="button subtle" id="cancel-edit" type="button" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel backlog">
+        <div class="section-title"><span class="section-icon" data-icon="list"></span><h2>A agendar</h2><span class="count" id="pending-count">0</span></div>
+        <div id="backlog"></div>
+      </section>
+    </aside>
+
+    <section class="agenda panel" aria-labelledby="agenda-title">
+      <div class="agenda-head">
+        <div class="section-title"><span class="section-icon" data-icon="calendar"></span><h2 id="agenda-title">Grade de horários</h2></div>
+        <button id="copy" type="button" class="button copy" disabled><span data-icon="copy"></span> Copiar horários</button>
+      </div>
+      <div class="agenda-options">
+        <div class="time-option">
+          <label for="day-start">Início do dia</label>
+          <input id="day-start" type="time" required value="07:00">
+        </div>
+        <label class="toggle-option">
+          <input type="checkbox" id="foosball">
+          <span class="toggle" aria-hidden="true"></span>
+          <span><strong>Exceção para pebolim</strong><small>Permite que a turma jogue pebolim e outra modalidade ao mesmo tempo.</small></span>
+        </label>
+      </div>
+      <details class="recoveries" id="recoveries">
+        <summary><span class="section-icon" data-icon="clock"></span><strong>Recuperações</strong><span class="count" id="recovery-count"></span></summary>
+        <form id="recovery-form">
+          <div class="recovery-fields">
+            <div><label for="recovery-room">Turma</label><select id="recovery-room" name="room" required><option value="">Selecione a turma</option></select></div>
+            <div><label for="recovery-start">Início</label><input id="recovery-start" name="start" type="time" required></div>
+            <div><label for="recovery-end">Fim</label><input id="recovery-end" name="end" type="time" required></div>
+            <button class="button primary" id="submit-recovery" type="submit"><span data-icon="plus"></span> Adicionar recuperação</button>
+          </div>
+          <p class="form-error" id="recovery-error" role="alert" hidden></p>
+          <button class="button subtle" id="cancel-recovery" type="button" hidden>Cancelar edição</button>
+        </form>
+        <ul id="recovery-list" class="recovery-list" aria-label="Recuperações cadastradas" hidden></ul>
+      </details>
+      <div id="agenda-status" class="agenda-status" role="status"></div>
+      <p id="swap-hint" class="swap-hint" hidden>Arraste um jogo sobre outro da mesma quadra ou selecione os dois pelos ícones de arraste.</p>
+      <div id="courts" class="courts"></div>
+    </section>
+  </div>
+  <footer><span data-icon="whistle"></span> Atlética ETESP <span class="footer-divider"></span> Interclasse</footer>
+</main>
+<p id="toast" class="toast" role="status" hidden></p>
+<div id="drag-preview" class="drag-preview" aria-hidden="true" hidden></div>
+<dialog id="copy-dialog">
+  <form method="dialog">
+    <h2>Horários para copiar</h2>
+    <textarea id="copy-text" rows="12" aria-label="Horários para copiar" readonly></textarea>
+    <button class="button primary">Fechar</button>
+  </form>
+</dialog>
+</body>
+</html>
