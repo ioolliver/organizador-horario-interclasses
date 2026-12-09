@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, ordered, suggestTime, validate, exportSchedule } from "./schedule.js";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -36,6 +36,8 @@ let drag = null;
 let suppressDragClick = false;
 let toastTimer;
 const sportField = $("#sport");
+const stageField = $("#match-stage");
+const codeField = $("#match-code");
 const form = $("#match-form");
 const recoveryForm = $("#recovery-form");
 const courtGrid = $("#courts");
@@ -74,15 +76,26 @@ function roomOptions(rooms) {
 }
 
 function renderTeams() {
+  const byId = matchIndex(state.matches);
+  const picked = draftTeams.flat();
+  const rooms = classes.filter(room => !picked.includes(room));
+  const sources = state.matches.filter(match => match.code && match.id !== editingId &&
+    !picked.some(entry => entry.winnerOf === match.id) && !dependsOn(match, editingId, byId));
   document.querySelectorAll(".team-field").forEach((field, index) => {
-    const available = classes.filter(room => !draftTeams.flat().includes(room));
+    const team = draftTeams[index];
+    const winnerSelected = typeof team[0] === "object";
+    const canAddWinner = !team.length && sources.length > 0;
+    const canAddRoom = !winnerSelected && rooms.length > 0;
+    const winnerOptions = canAddWinner ? '<optgroup label="Vencedores">' + sources.map(source =>
+      '<option value="winner:' + source.id + '">Vencedor de ' + source.code + '</option>').join("") + '</optgroup>' : "";
     field.innerHTML = '<label for="team-' + index + '">Time ' + (index ? "B" : "A") + '</label>' +
-      '<select id="team-' + index + '"' + (available.length ? "" : " disabled") + '>' +
-      '<option value="">' + (available.length ? "Adicionar turma" : "Todas as turmas selecionadas") + '</option>' +
-      roomOptions(available) +
-      '</select>' +
-      (draftTeams[index].length ? '<div class="chips">' + draftTeams[index].map(room =>
-        '<button type="button" class="chip" data-room="' + room + '" aria-label="Remover ' + room + ' do time ' + (index ? "B" : "A") + '">' + room + icon("remove") + '</button>').join("") + '</div>' : "");
+      '<select id="team-' + index + '"' + (canAddRoom || canAddWinner ? "" : " disabled") + '>' +
+      '<option value="">' + (canAddWinner ? "Adicionar turma ou vencedor" : winnerSelected ? "Vencedor selecionado" : "Adicionar turma") + '</option>' +
+      (canAddRoom ? roomOptions(rooms) : "") + winnerOptions + '</select>' +
+      (team.length ? '<div class="chips">' + team.map((entry, entryIndex) => {
+        const label = entryLabel(entry, byId);
+        return '<button type="button" class="chip" data-entry="' + entryIndex + '" aria-label="Remover ' + label + ' do time ' + (index ? "B" : "A") + '">' + label + icon("remove") + '</button>';
+      }).join("") + '</div>' : "");
   });
 }
 
@@ -96,6 +109,8 @@ function setEditor(match = null) {
   editingId = match?.id ?? null;
   draftTeams = match ? match.teams.map(team => [...team]) : [[], []];
   sportField.value = match?.sport ?? "";
+  stageField.value = match?.stage ?? "";
+  codeField.value = match?.code ?? "";
   $("#form-title").textContent = match ? "Editar confronto" : "Novo confronto";
   $("#submit-match").innerHTML = icon(match ? "check" : "plus") + (match ? " Salvar confronto" : " Adicionar confronto");
   $("#cancel-edit").hidden = !match;
@@ -112,9 +127,12 @@ function iconButton(type, id, name, label) {
   return '<button type="button" class="icon-button" data-action="' + type + '" data-id="' + id + '" aria-label="' + label + '" title="' + label + '">' + icon(name) + '</button>';
 }
 
-function matchLabel(match) {
-  const [first, second] = match.teams.map(team => team.join(" + "));
-  return '<h3 class="match-title">' + first + ' <span class="versus">×</span> ' + second + '</h3>';
+function matchLabel(match, byId) {
+  const [first, second] = match.teams.map(team => teamLabel(team, byId));
+  const code = match.code ? '<span class="match-badge code">' + match.code + '</span>' : "";
+  const stage = match.stage ? '<span class="match-badge">' + match.stage + '</span>' : "";
+  return '<h3 class="match-title">' + first + ' <span class="versus">×</span> ' + second + '</h3>' +
+    (code || stage ? '<div class="match-badges">' + code + stage + '</div>' : "");
 }
 
 function sportLabel(sport) {
@@ -122,13 +140,14 @@ function sportLabel(sport) {
 }
 
 function renderBacklog() {
+  const byId = matchIndex(state.matches);
   const pending = state.matches.filter(match => match.time === null);
   $("#pending-count").textContent = pending.length;
   $("#backlog").innerHTML = pending.length ? pending.map(match => {
     const sport = sports[match.sport];
     const suggested = suggestTime(state.matches, match.sport, state.dayStart);
-    return '<article class="pending-card">' + matchLabel(match) + sportLabel(sport) +
-      '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" aria-label="Horário de ' + matchTitle(match) + '" value="' + suggested + '" required>' +
+    return '<article class="pending-card">' + matchLabel(match, byId) + sportLabel(sport) +
+      '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + suggested + '" required>' +
       '<button type="button" class="button schedule" data-action="schedule" data-id="' + match.id + '">Agendar</button>' +
       iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div></article>';
   }).join("") : '<div class="pending-empty">' + icon("list") + '<p>Nenhum confronto a agendar.</p></div>';
@@ -165,6 +184,7 @@ function renderRecoveries() {
 }
 
 function renderAgenda() {
+  const byId = matchIndex(state.matches);
   selectedGameId = null;
   const schedule = ordered(state.matches);
   const { byMatch, count } = validate(state.matches, state.allowFoosball, state.recoveries);
@@ -184,12 +204,12 @@ function renderAgenda() {
       '<div class="court-head"><span class="court-icon">' + icon(court.icon) + '</span><h3 id="court-' + court.id + '">' + court.label + '</h3><span class="court-count" aria-label="' + matches.length + ' jogos">' + matches.length + '</span></div>' +
       '<div class="court-body">' + (matches.length ? matches.map(match => {
         const alerts = byMatch.get(match.id) ?? [];
-        const grip = canSwap ? '<button type="button" class="icon-button game-grip" aria-label="Trocar horário de ' + matchTitle(match) + ' às ' + formatTime(toMinutes(match.time)) + '" aria-pressed="false" aria-describedby="swap-hint" title="Trocar horário">' + icon("grip") + '</button>' : '';
+        const grip = canSwap ? '<button type="button" class="icon-button game-grip" aria-label="Trocar horário de ' + matchTitle(match, byId) + ' às ' + formatTime(toMinutes(match.time)) + '" aria-pressed="false" aria-describedby="swap-hint" title="Trocar horário">' + icon("grip") + '</button>' : '';
         return '<article class="game' + (alerts.length ? ' conflict' : '') + '" data-match="' + match.id + '">' +
           '<div class="game-top">' + grip + '<span class="time-label">' + icon("clock") + '<span>' + formatTime(toMinutes(match.time)) + '–' + formatTime(endTime(match)) + '</span></span>' +
           iconButton("edit", match.id, "edit", "Editar confronto") +
           iconButton("unschedule", match.id, "remove", "Voltar para A agendar") + '</div>' +
-          matchLabel(match) + sportLabel(sports[match.sport]) +
+          matchLabel(match, byId) + sportLabel(sports[match.sport]) +
           '<div class="game-edit"><label for="time-' + match.id + '">Alterar início</label><input id="time-' + match.id + '" type="time" data-game="' + match.id + '" value="' + match.time + '" required></div>' +
           (alerts.length ? '<ul class="conflicts">' + alerts.map(alert => '<li>' + icon("alert") + '<span>' + alert + '</span></li>').join("") + '</ul>' : "") + '</article>';
       }).join("") : '<div class="court-empty"><span>' + icon("clock") + '</span><p>Nenhum jogo agendado</p></div>') + '</div></section>';
@@ -207,28 +227,44 @@ form.addEventListener("change", event => {
   const field = event.target.closest("[data-side]");
   if (!field || !event.target.value) return;
   const side = Number(field.dataset.side);
-  draftTeams[side].push(event.target.value);
+  const value = event.target.value;
+  draftTeams[side].push(value.startsWith("winner:") ? { winnerOf: value.slice("winner:".length) } : value);
+  renderTeams();
+  const select = document.getElementById("team-" + side);
+  if (select.disabled) select.nextElementSibling?.querySelector("button")?.focus();
+  else select.focus();
+});
+
+form.addEventListener("click", event => {
+  const chip = event.target.closest("button[data-entry]");
+  if (!chip) return;
+  const side = Number(chip.closest("[data-side]").dataset.side);
+  draftTeams[side].splice(Number(chip.dataset.entry), 1);
   renderTeams();
   document.getElementById("team-" + side).focus();
 });
 
-form.addEventListener("click", event => {
-  const chip = event.target.closest("button[data-room]");
-  if (!chip) return;
-  const side = Number(chip.closest("[data-side]").dataset.side);
-  draftTeams[side] = draftTeams[side].filter(room => room !== chip.dataset.room);
-  renderTeams();
-  document.getElementById("team-" + side).focus();
-});
+codeField.addEventListener("input", () => formError());
 
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (draftTeams.some(team => !team.length)) {
-    formError("Selecione pelo menos uma turma para cada time.");
+    formError("Selecione turmas ou um vencedor para cada time.");
     document.getElementById("team-" + draftTeams.findIndex(team => !team.length)).focus();
     return;
   }
-  const fields = { sport: sportField.value, teams: draftTeams };
+  const code = codeField.value.toUpperCase();
+  if (code && state.matches.some(match => match.id !== editingId && match.code === code)) {
+    formError("Já existe um jogo com o ID " + code + ".");
+    codeField.focus();
+    return;
+  }
+  if (!code && editingId && state.matches.some(match => winnerSources(match).includes(editingId))) {
+    formError("Este ID está em uso por outro confronto. Você pode renomeá-lo.");
+    codeField.focus();
+    return;
+  }
+  const fields = { sport: sportField.value, teams: draftTeams, code, stage: stageField.value };
   if (editingId) Object.assign(state.matches.find(match => match.id === editingId), fields);
   else state.matches.push({ id: crypto.randomUUID(), ...fields, time: null });
   const message = editingId ? "Confronto atualizado." : "Confronto adicionado.";
@@ -289,9 +325,15 @@ document.querySelector(".workspace").addEventListener("click", event => {
       setEditor(match);
       return;
     case "delete":
-      if (!window.confirm("Excluir o confronto " + matchTitle(match) + "?")) return;
+      if (state.matches.some(item => winnerSources(item).includes(match.id)) ||
+        draftTeams.flat().some(entry => entry.winnerOf === match.id)) {
+        notify("O vencedor de " + match.code + " está em uso em outro confronto.");
+        return;
+      }
+      if (!window.confirm("Excluir o confronto " + matchTitle(match, matchIndex(state.matches)) + "?")) return;
       state.matches = state.matches.filter(item => item !== match);
       if (editingId === match.id) setEditor();
+      else renderTeams();
       notify("Confronto excluído.");
       break;
     case "schedule": {

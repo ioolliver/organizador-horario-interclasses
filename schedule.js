@@ -26,7 +26,19 @@ export const formatTime = (minutes, padded = false) => {
   return (padded ? hour.padStart(2, "0") : hour) + ":" + String(minutes % 60).padStart(2, "0");
 };
 export const endTime = match => toMinutes(match.time) + sports[match.sport].duration;
-export const matchTitle = match => match.teams.map(team => team.join(" + ")).join(" x ");
+export const winnerSources = match => match.teams.flat().flatMap(entry => typeof entry === "string" ? [] : [entry.winnerOf]);
+export const matchIndex = matches => new Map(matches.map(match => [match.id, match]));
+export const entryLabel = (entry, byId) => typeof entry === "string"
+  ? entry
+  : "Vencedor de " + (byId.get(entry.winnerOf)?.code ?? "jogo sem ID");
+export const teamLabel = (team, byId) => team.map(entry => entryLabel(entry, byId)).join(" + ");
+export const matchTitle = (match, byId) => match.teams.map(team => teamLabel(team, byId)).join(" x ");
+
+export function dependsOn(match, sourceId, byId, visited = new Set()) {
+  if (!match || visited.has(match.id)) return false;
+  visited.add(match.id);
+  return winnerSources(match).some(id => id === sourceId || dependsOn(byId.get(id), sourceId, byId, visited));
+}
 export const ordered = matches => matches.filter(match => match.time !== null).sort((a, b) => a.time.localeCompare(b.time));
 
 export function suggestTime(matches, sport, dayStart) {
@@ -41,6 +53,21 @@ export function suggestTime(matches, sport, dayStart) {
 
 export function validate(matches, allowFoosball, recoveries = []) {
   const schedule = ordered(matches);
+  const byId = matchIndex(matches);
+  const definiteRooms = new Map(matches.map(match => [match.id, match.teams.flat().filter(entry => typeof entry === "string")]));
+  const possibleRooms = new Map();
+  function collectRooms(match, visiting = new Set()) {
+    if (!match || visiting.has(match.id)) return [];
+    if (possibleRooms.has(match.id)) return possibleRooms.get(match.id);
+    visiting.add(match.id);
+    const rooms = [...new Set([
+      ...definiteRooms.get(match.id),
+      ...winnerSources(match).flatMap(id => collectRooms(byId.get(id), visiting)),
+    ])];
+    visiting.delete(match.id);
+    possibleRooms.set(match.id, rooms);
+    return rooms;
+  }
   const recoveryWindows = recoveries.map(recovery => ({
     room: recovery.room,
     start: toMinutes(recovery.start),
@@ -56,11 +83,22 @@ export function validate(matches, allowFoosball, recoveries = []) {
     const firstSport = sports[first.sport];
     const firstStart = toMinutes(first.time);
     const end = endTime(first);
-    const rooms = first.teams.flat();
+    const rooms = collectRooms(first);
+    const firstSources = winnerSources(first);
+    for (const sourceId of firstSources) {
+      const source = byId.get(sourceId);
+      const sourceName = source?.code ?? "jogo de origem";
+      if (!source?.time || endTime(source) > firstStart) {
+        count++;
+        flag(first, !source?.time ? "Agende " + sourceName + " antes deste jogo."
+          : sourceName + " só termina às " + formatTime(endTime(source)) + ".");
+      }
+    }
     for (const recovery of recoveryWindows) {
       if (rooms.includes(recovery.room) && firstStart < recovery.end && recovery.start < end) {
         count++;
-        flag(first, recovery.room + " em recuperação das " + formatTime(recovery.start) + " às " + formatTime(recovery.end));
+        const prefix = definiteRooms.get(first.id).includes(recovery.room) ? "" : "Possível conflito: ";
+        flag(first, prefix + recovery.room + " em recuperação das " + formatTime(recovery.start) + " às " + formatTime(recovery.end));
       }
     }
     if (end > 1440) {
@@ -73,15 +111,24 @@ export function validate(matches, allowFoosball, recoveries = []) {
       if (start > end) break;
       const secondSport = sports[second.sport];
       const sameCourt = firstSport.court === secondSport.court;
-      const shared = [...new Set(rooms.filter(room => second.teams.flat().includes(room)))];
+      const secondRooms = collectRooms(second);
+      const shared = rooms.filter(room => secondRooms.includes(room));
+      const fixed = definiteRooms.get(first.id).filter(room => definiteRooms.get(second.id).includes(room));
+      const possible = shared.filter(room => !fixed.includes(room));
+      const labels = [];
+      if (fixed.length) labels.push(fixed.join(", "));
+      if (possible.length) labels.push("Possível conflito: " + possible.join(", "));
       const foosballException = allowFoosball && (first.sport === "pebolim" || second.sport === "pebolim");
       const consecutive = start === end && shared.length && firstSport.groups.some(group => secondSport.groups.includes(group));
       const reasons = [];
       if (start < end && sameCourt) reasons.push("Quadra ocupada");
       if (start < end && !sameCourt && shared.length && !foosballException) {
-        reasons.push(shared.join(", ") + " em duas quadras ao mesmo tempo");
+        reasons.push(...labels.map(label => label + " em duas quadras ao mesmo tempo"));
       }
-      if (consecutive) reasons.push(shared.join(", ") + " em jogos seguidos sem intervalo");
+      if (consecutive) {
+        const consecutiveLabels = winnerSources(second).includes(first.id) ? ["Vencedor de " + first.code] : labels;
+        reasons.push(...consecutiveLabels.map(label => label + " em jogos seguidos sem intervalo"));
+      }
       if (!reasons.length) continue;
       for (const reason of reasons) {
         count++;
@@ -95,9 +142,14 @@ export function validate(matches, allowFoosball, recoveries = []) {
 
 export function exportSchedule(matches) {
   const schedule = ordered(matches);
+  const byId = matchIndex(matches);
   return courts.map(court => [
     court.heading,
     ...schedule.filter(match => sports[match.sport].court === court.id)
-      .map(match => formatTime(toMinutes(match.time)) + " - " + matchTitle(match)),
+      .map(match => {
+        const labels = [match.code, match.stage].filter(Boolean);
+        const suffix = labels.length ? " [" + labels.join(" · ") + "]" : "";
+        return formatTime(toMinutes(match.time)) + " - " + matchTitle(match, byId) + suffix;
+      }),
   ].join("\n")).join("\n\n");
 }

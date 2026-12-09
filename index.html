@@ -34,6 +34,21 @@
           <label for="sport">Modalidade</label>
           <select id="sport" name="sport" required><option value="">Selecione a modalidade</option></select>
           <p class="sport-meta" id="sport-meta" hidden></p>
+          <div class="match-fields">
+            <div>
+              <label for="match-stage">Fase <small>(opcional)</small></label>
+              <select id="match-stage" name="stage">
+                <option value="">Sem fase</option>
+                <option>FINAL</option>
+                <option>SEMIFINAL</option>
+                <option>QUARTAS DE FINAL</option>
+              </select>
+            </div>
+            <div>
+              <label for="match-code">ID do jogo <small>(opcional)</small></label>
+              <input id="match-code" name="code" type="text" placeholder="Ex. FM1" maxlength="16" pattern="[A-Za-z0-9]+" title="Use apenas letras e números." autocapitalize="characters" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
           <div class="team-fields">
             <div class="team-field" data-side="0"></div>
             <div class="team-field" data-side="1"></div>

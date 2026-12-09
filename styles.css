@@ -59,7 +59,7 @@ select { width: 100%; margin-top: 6px; appearance: none; padding-right: 30px; }
 select:invalid, select:has(option[value=""]:checked) { color: var(--muted); }
 select option { color: var(--ink); }
 #match-form > label, .team-field { position: relative; }
-.team-field select, #sport, #recovery-room {
+.team-field select, #sport, #recovery-room, #match-stage {
   background-image: linear-gradient(45deg, transparent 50%, #506457 50%), linear-gradient(135deg, #506457 50%, transparent 50%);
   background-position: calc(100% - 15px) 54%, calc(100% - 11px) 54%;
   background-size: 4px 4px;
@@ -199,3 +199,10 @@ dialog textarea { width: 100%; padding: 9px; border: 1px solid #cdd8cd; border-r
   .recovery-fields input[type=time] { width: 100%; }
   .court-empty { min-height: 67px; display: flex; justify-content: center; align-items: center; }
 }
+
+.match-fields { display: grid; gap: 10px; margin-top: 13px; }
+.match-fields small { color: var(--muted); font-weight: 500; }
+#match-code { width: 100%; min-height: 41px; margin-top: 6px; padding: 7px 10px; border: 1px solid #cdd8cd; border-radius: 8px; color: var(--ink); background: #fcfdfb; text-transform: uppercase; }
+.match-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.match-badge { display: inline-block; padding: 2px 6px; border-radius: 5px; background: #edf3e9; color: #355d42; font-size: .75rem; font-weight: 750; }
+.match-badge.code { color: #3c5687; background: #e9eef9; }
