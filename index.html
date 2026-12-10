@@ -7,8 +7,8 @@
 <meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
 <title>Interclasse ETESP · Organizador de jogos</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=10">
-<script type="module" src="app.js?v=10"></script>
+<link rel="stylesheet" href="styles.css?v=11">
+<script type="module" src="app.js?v=11"></script>
 </head>
 <body>
 <header class="masthead">
@@ -78,7 +78,10 @@
     <section class="agenda panel" aria-labelledby="agenda-title">
       <div class="agenda-head">
         <div class="section-title"><span class="section-icon" data-icon="calendar"></span><h2 id="agenda-title">Grade de horários</h2></div>
-        <button id="copy" type="button" class="button copy" disabled><span data-icon="copy"></span> Copiar horários</button>
+        <div class="agenda-actions">
+          <button id="export-state" type="button" class="button subtle"><span data-icon="download"></span> Exportar estado atual</button>
+          <button id="copy" type="button" class="button copy" disabled><span data-icon="copy"></span> Copiar horários</button>
+        </div>
       </div>
       <div class="agenda-options">
         <div class="time-option">

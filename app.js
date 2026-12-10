@@ -1,10 +1,11 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=8";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule, exportCurrentState, personalLevels } from "./schedule.js?v=11";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
   court: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 9h4v6H3m18-6h-4v6h4"/><circle cx="12" cy="12" r="2.6"/>',
   net: '<path d="M4 5v14M20 5v14M4 7h16v8H4m0-4h16M9 7v8m6-8v8"/>',
@@ -20,11 +21,6 @@ const outlines = {
 const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + outlines[name] + '</svg>';
 const $ = selector => document.querySelector(selector);
 const storageKey = "etesp-interclasse-v1";
-const personalLevels = new Map([
-  ["restricted", "Jogo restrito"],
-  ["moderate", "Jogo mediamente restrito"],
-  ["relaxed", "Jogo tranquilo"],
-]);
 const phaseStyles = new Map([
   ["FINAL", "final"],
   ["SEMIFINAL", "semifinal"],
@@ -605,6 +601,18 @@ courtGrid.addEventListener("change", event => {
   persist();
   renderSchedule();
   document.getElementById("time-" + match.id).focus({ preventScroll: true });
+});
+
+$("#export-state").addEventListener("click", () => {
+  const data = JSON.stringify(exportCurrentState(state), null, 2);
+  const url = URL.createObjectURL(new Blob([data + "\n"], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "interclasse-etesp-estado.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 $("#copy").addEventListener("click", async () => {

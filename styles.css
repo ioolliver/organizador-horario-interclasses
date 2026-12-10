@@ -112,7 +112,8 @@ select option { color: var(--ink); }
 .icon-button { display: grid; place-items: center; flex: none; min-width: 28px; min-height: 30px; padding: 3px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #4a5d51; }
 .icon-button:hover { background: #ecf0ea; }
 
-.agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.agenda-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .agenda-options { display: grid; grid-template-columns: auto 1fr; gap: 23px; align-items: center; margin: 17px 0 13px; padding: 11px 13px; background: #f6f8f4; border: 1px solid #e5ebe2; border-radius: 10px; }
 .time-option { display: flex; align-items: center; gap: 10px; }
 .time-option input { min-height: 37px; font-size: .875rem; background: white; }
@@ -227,7 +228,7 @@ dialog textarea { width: 100%; padding: 9px; border: 1px solid #cdd8cd; border-r
   .agenda-options { gap: 13px; }
   .toggle-option { justify-self: start; }
   .agenda-head { align-items: flex-start; flex-wrap: wrap; }
-  .agenda-head .copy { margin-left: auto; }
+  .agenda-actions { margin-left: 0; }
   .recovery-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recovery-fields > :first-child { grid-column: 1 / -1; }
   .recovery-fields input[type=time] { width: 100%; }

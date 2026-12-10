@@ -16,6 +16,12 @@ export const sports = {
   badminton: { label: "Badminton", court: "volei", duration: 25, groups: ["M", "F"] },
 };
 
+export const personalLevels = new Map([
+  ["restricted", "Jogo restrito"],
+  ["moderate", "Jogo mediamente restrito"],
+  ["relaxed", "Jogo tranquilo"],
+]);
+
 export const classes = [1, 2, 3].flatMap(year => ["ADM", "EDI", "ELO", "DS", "MA"].map(course => year + course));
 export const toMinutes = time => {
   const [hour, minute] = time.split(":").map(Number);
@@ -172,4 +178,66 @@ export function exportSchedule(matches) {
         return modality + " - " + formatTime(toMinutes(match.time)) + " - " + matchTitle(match, byId) + suffix;
       }),
   ].join("\n")).join("\n\n");
+}
+
+export function exportCurrentState({ matches, dayStart, ignoreSportsConflicts, recoveries }) {
+  const byId = matchIndex(matches);
+  const { byMatch, count } = validate(matches, ignoreSportsConflicts, recoveries);
+  const describeMatch = match => {
+    const sport = sports[match.sport];
+    return {
+      id: match.id,
+      codigo: match.code || null,
+      confronto: matchTitle(match, byId),
+      modalidade: sport.label,
+      quadra: courts.find(court => court.id === sport.court).label,
+      categorias: sport.groups,
+      fase: match.stage || null,
+      duracao_minutos: matchDuration(match),
+      times: match.teams.map(team => team.map(entry => typeof entry === "string"
+        ? { turma: entry }
+        : { vencedor_do_jogo_id: entry.winnerOf, codigo: byId.get(entry.winnerOf)?.code || null })),
+      anotacao_pessoal: match.personalNote || null,
+      etiqueta_pessoal: personalLevels.get(match.personalLevel) ?? null,
+    };
+  };
+  return {
+    formato: "interclasse-etesp",
+    versao: 1,
+    configuracao: {
+      inicio_do_dia: dayStart,
+      ignorar_conflitos_de_pebolim_e_badminton: ignoreSportsConflicts,
+    },
+    regras: [
+      "Use horários do mesmo dia no formato HH:MM. O início do dia serve de base para sugerir horários.",
+      "As partidas não podem se sobrepor na mesma quadra, nem terminar após 24:00.",
+      "Uma turma não pode disputar partidas simultâneas em quadras diferentes.",
+      "Uma turma não pode disputar jogos seguidos sem intervalo quando eles têm uma categoria em comum (M ou F).",
+      "Uma recuperação impede a participação da turma no intervalo registrado e nas modalidades listadas. Uma lista vazia significa todas as modalidades.",
+      "Um jogo que recebe o vencedor de outro só pode começar quando o jogo de origem tiver terminado, respeitando a regra de intervalo. A validação considera as turmas que podem avançar.",
+      "Se a opção de ignorar pebolim e badminton estiver ativa, todos os alertas que envolvem essas modalidades são omitidos, inclusive os de dependência.",
+      "As anotações e etiquetas pessoais são lembretes fora das regras. Cada prévia de jogo pendente é calculada individualmente contra a grade atual.",
+    ],
+    conflitos_na_grade: count,
+    jogos_agendados: ordered(matches).map(match => ({
+      ...describeMatch(match),
+      inicio: match.time,
+      fim: formatTime(endTime(match), true),
+      alertas: byMatch.get(match.id) ?? [],
+    })),
+    jogos_pendentes: matches.filter(match => match.time === null).map(match => {
+      const time = match.pendingTime ?? suggestTime(matches, match, dayStart);
+      return {
+        ...describeMatch(match),
+        horario_em_teste: time || null,
+        alertas_da_previa: time ? previewConflicts(matches, match, time, ignoreSportsConflicts, recoveries) : [],
+      };
+    }),
+    recuperacoes: recoveries.map(recovery => ({
+      turma: recovery.room,
+      inicio: recovery.start,
+      fim: recovery.end,
+      modalidades: (recovery.sports ?? []).map(sport => sports[sport].label),
+    })),
+  };
 }
