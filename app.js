@@ -190,10 +190,24 @@ function renderRecoveries() {
   }).join("");
 }
 
+function renderGame(match, byId, alerts, canSwap) {
+  const grip = canSwap ? '<button type="button" class="icon-button game-grip" aria-label="Trocar horário de ' + matchTitle(match, byId) + ' às ' + formatTime(toMinutes(match.time)) + '" aria-pressed="false" aria-describedby="swap-hint" title="Trocar horário">' + icon("grip") + '</button>' : '';
+  return '<article class="game' + (alerts.length ? ' conflict' : '') + '" data-match="' + match.id + '">' +
+    '<div class="game-top">' + grip + '<span class="time-label">' + icon("clock") + '<span>' + formatTime(toMinutes(match.time)) + '–' + formatTime(endTime(match)) + '</span></span>' +
+    iconButton("edit", match.id, "edit", "Editar confronto") +
+    iconButton("unschedule", match.id, "remove", "Voltar para A agendar") + '</div>' +
+    matchLabel(match, byId) + sportLabel(sports[match.sport]) +
+    '<div class="game-edit"><label for="time-' + match.id + '">Alterar início</label><input id="time-' + match.id + '" type="time" data-game="' + match.id + '" value="' + match.time + '" required></div>' +
+    (alerts.length ? '<ul class="conflicts">' + alerts.map(alert => '<li>' + icon("alert") + '<span>' + alert + '</span></li>').join("") + '</ul>' : "") + '</article>';
+}
+
 function renderAgenda() {
   const byId = matchIndex(state.matches);
   selectedGameId = null;
   const schedule = ordered(state.matches);
+  const startTimes = [...new Set(schedule.map(match => match.time))];
+  const rows = startTimes.length ? startTimes : [null];
+  courtGrid.style.setProperty("--court-rows", rows.length + 1);
   const { byMatch, count } = validate(state.matches, state.allowFoosball, state.recoveries);
   const status = $("#agenda-status");
   status.className = "agenda-status" + (count ? " warning" : "");
@@ -205,21 +219,26 @@ function renderAgenda() {
   $("#swap-hint").hidden = true;
   courtGrid.innerHTML = courts.map(court => {
     const matches = schedule.filter(match => sports[match.sport].court === court.id);
-    const canSwap = new Set(matches.map(match => match.time)).size > 1;
+    const matchesByTime = new Map();
+    for (const match of matches) {
+      if (!matchesByTime.has(match.time)) matchesByTime.set(match.time, []);
+      matchesByTime.get(match.time).push(match);
+    }
+    const canSwap = matchesByTime.size > 1;
     if (canSwap) $("#swap-hint").hidden = false;
+    const slots = rows.map((time, index) => {
+      const games = matchesByTime.get(time);
+      if (games) {
+        return '<div class="court-slot">' + games.map(match => renderGame(match, byId, byMatch.get(match.id) ?? [], canSwap)).join("") + '</div>';
+      }
+      if (!index && !matches.length) {
+        return '<div class="court-slot"><div class="court-empty"><span>' + icon("clock") + '</span><p>Nenhum jogo agendado</p></div></div>';
+      }
+      return '<div class="court-slot" aria-hidden="true"></div>';
+    }).join("");
     return '<section class="court-column ' + court.id + '" aria-labelledby="court-' + court.id + '">' +
       '<div class="court-head"><span class="court-icon">' + icon(court.icon) + '</span><h3 id="court-' + court.id + '">' + court.label + '</h3><span class="court-count" aria-label="' + matches.length + ' jogos">' + matches.length + '</span></div>' +
-      '<div class="court-body">' + (matches.length ? matches.map(match => {
-        const alerts = byMatch.get(match.id) ?? [];
-        const grip = canSwap ? '<button type="button" class="icon-button game-grip" aria-label="Trocar horário de ' + matchTitle(match, byId) + ' às ' + formatTime(toMinutes(match.time)) + '" aria-pressed="false" aria-describedby="swap-hint" title="Trocar horário">' + icon("grip") + '</button>' : '';
-        return '<article class="game' + (alerts.length ? ' conflict' : '') + '" data-match="' + match.id + '">' +
-          '<div class="game-top">' + grip + '<span class="time-label">' + icon("clock") + '<span>' + formatTime(toMinutes(match.time)) + '–' + formatTime(endTime(match)) + '</span></span>' +
-          iconButton("edit", match.id, "edit", "Editar confronto") +
-          iconButton("unschedule", match.id, "remove", "Voltar para A agendar") + '</div>' +
-          matchLabel(match, byId) + sportLabel(sports[match.sport]) +
-          '<div class="game-edit"><label for="time-' + match.id + '">Alterar início</label><input id="time-' + match.id + '" type="time" data-game="' + match.id + '" value="' + match.time + '" required></div>' +
-          (alerts.length ? '<ul class="conflicts">' + alerts.map(alert => '<li>' + icon("alert") + '<span>' + alert + '</span></li>').join("") + '</ul>' : "") + '</article>';
-      }).join("") : '<div class="court-empty"><span>' + icon("clock") + '</span><p>Nenhum jogo agendado</p></div>') + '</div></section>';
+      slots + '</section>';
   }).join("");
 }
 

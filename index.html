@@ -7,8 +7,8 @@
 <meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
 <title>Interclasse ETESP · Organizador de jogos</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=2">
-<script type="module" src="app.js?v=2"></script>
+<link rel="stylesheet" href="styles.css?v=3">
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <header class="masthead">
@@ -98,7 +98,10 @@
       </details>
       <div id="agenda-status" class="agenda-status" role="status"></div>
       <p id="swap-hint" class="swap-hint" hidden>Arraste um jogo sobre outro da mesma quadra ou selecione os dois pelos ícones de arraste.</p>
-      <div id="courts" class="courts"></div>
+      <p class="courts-scroll-hint">Deslize para ver as três quadras.</p>
+      <div class="courts-scroll" role="region" aria-label="Quadras por horário" tabindex="0">
+        <div id="courts" class="courts"></div>
+      </div>
     </section>
   </div>
   <footer><span data-icon="whistle"></span> Atlética ETESP <span class="footer-divider"></span> Interclasse</footer>
