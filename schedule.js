@@ -11,7 +11,7 @@ export const sports = {
   "handebol-f": { label: "Handebol feminino", court: "poli", duration: 25, groups: ["F"] },
   "basquete-m": { label: "Basquete masculino", court: "poli", duration: 25, groups: ["M"] },
   "basquete-f": { label: "Basquete feminino", court: "poli", duration: 25, groups: ["F"] },
-  volei: { label: "Vôlei misto", court: "volei", duration: 60, groups: ["M", "F"] },
+  volei: { label: "Vôlei misto", court: "volei", duration: 50, groups: ["M", "F"] },
   pebolim: { label: "Pebolim", court: "pebolim", duration: 15, groups: ["M", "F"] },
   badminton: { label: "Badminton", court: "volei", duration: 25, groups: ["M", "F"] },
 };
@@ -25,7 +25,8 @@ export const formatTime = (minutes, padded = false) => {
   const hour = String(Math.floor(minutes / 60));
   return (padded ? hour.padStart(2, "0") : hour) + ":" + String(minutes % 60).padStart(2, "0");
 };
-export const endTime = match => toMinutes(match.time) + sports[match.sport].duration;
+export const matchDuration = match => match.duration ?? sports[match.sport].duration;
+export const endTime = match => toMinutes(match.time) + matchDuration(match);
 export const winnerSources = match => match.teams.flat().flatMap(entry => typeof entry === "string" ? [] : [entry.winnerOf]);
 export const matchIndex = matches => new Map(matches.map(match => [match.id, match]));
 export const entryLabel = (entry, byId) => typeof entry === "string"
@@ -41,12 +42,13 @@ export function dependsOn(match, sourceId, byId, visited = new Set()) {
 }
 export const ordered = matches => matches.filter(match => match.time !== null).sort((a, b) => a.time.localeCompare(b.time));
 
-export function suggestTime(matches, sport, dayStart) {
-  const { court, duration } = sports[sport];
+export function suggestTime(matches, match, dayStart) {
+  const { court } = sports[match.sport];
+  const duration = matchDuration(match);
   let at = toMinutes(dayStart);
-  for (const match of ordered(matches).filter(match => sports[match.sport].court === court)) {
-    if (at + duration <= toMinutes(match.time)) break;
-    at = Math.max(at, endTime(match));
+  for (const scheduled of ordered(matches).filter(item => sports[item.sport].court === court)) {
+    if (at + duration <= toMinutes(scheduled.time)) break;
+    at = Math.max(at, endTime(scheduled));
   }
   return at + duration <= 1440 ? formatTime(at, true) : "";
 }

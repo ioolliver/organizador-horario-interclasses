@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=5";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=6";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -41,6 +41,7 @@ let drag = null;
 let suppressDragClick = false;
 let toastTimer;
 const sportField = $("#sport");
+const durationField = $("#match-duration");
 const stageField = $("#match-stage");
 const codeField = $("#match-code");
 const form = $("#match-form");
@@ -105,10 +106,12 @@ function renderTeams() {
   });
 }
 
-function renderSportMeta() {
+function setSportFields(match) {
   const sport = sports[sportField.value];
   $("#sport-meta").hidden = !sport;
-  $("#sport-meta").textContent = sport ? sport.duration + " min · " + courts.find(court => court.id === sport.court).label : "";
+  $("#sport-meta").textContent = sport ? courts.find(court => court.id === sport.court).label : "";
+  durationField.disabled = !sport;
+  durationField.value = match ? matchDuration(match) : (sport?.duration ?? "");
 }
 
 function setEditor(match = null) {
@@ -122,7 +125,7 @@ function setEditor(match = null) {
   $("#cancel-edit").hidden = !match;
   formError();
   renderTeams();
-  renderSportMeta();
+  setSportFields(match);
   if (match) {
     form.scrollIntoView({ block: "nearest" });
     sportField.focus({ preventScroll: true });
@@ -142,8 +145,8 @@ function matchLabel(match, byId) {
     (code || stage ? '<div class="match-badges">' + code + stage + '</div>' : "");
 }
 
-function sportLabel(sport) {
-  return '<p class="match-sport">' + sport.label + ' <span>·</span> ' + sport.duration + ' min</p>';
+function sportLabel(match) {
+  return '<p class="match-sport">' + sports[match.sport].label + ' <span>·</span> ' + matchDuration(match) + ' min</p>';
 }
 
 function conflictList(alerts) {
@@ -162,9 +165,8 @@ function renderBacklog() {
   const pending = state.matches.filter(match => match.time === null);
   $("#pending-count").textContent = pending.length;
   backlog.innerHTML = pending.length ? pending.map(match => {
-    const sport = sports[match.sport];
-    const time = match.pendingTime ?? suggestTime(state.matches, match.sport, state.dayStart);
-    return '<article class="pending-card">' + matchLabel(match, byId) + sportLabel(sport) +
+    const time = match.pendingTime ?? suggestTime(state.matches, match, state.dayStart);
+    return '<article class="pending-card">' + matchLabel(match, byId) + sportLabel(match) +
       '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" data-pending-game="' + match.id + '" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + time + '" required>' +
       '<button type="button" class="button schedule" data-action="schedule" data-id="' + match.id + '">Agendar</button>' +
       iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div>' +
@@ -208,7 +210,7 @@ function renderGame(match, byId, alerts, canSwap) {
     '<div class="game-top">' + grip + '<span class="time-label">' + icon("clock") + '<span>' + formatTime(toMinutes(match.time)) + '–' + formatTime(endTime(match)) + '</span></span>' +
     iconButton("edit", match.id, "edit", "Editar confronto") +
     iconButton("unschedule", match.id, "remove", "Voltar para A agendar") + '</div>' +
-    matchLabel(match, byId) + sportLabel(sports[match.sport]) +
+    matchLabel(match, byId) + sportLabel(match) +
     '<div class="game-edit"><label for="time-' + match.id + '">Alterar início</label><input id="time-' + match.id + '" type="time" data-game="' + match.id + '" value="' + match.time + '" required></div>' +
     (alerts.length ? conflictList(alerts) : "") + '</article>';
 }
@@ -261,7 +263,7 @@ function renderSchedule() {
 
 form.addEventListener("change", event => {
   formError();
-  if (event.target === sportField) renderSportMeta();
+  if (event.target === sportField) setSportFields();
   const field = event.target.closest("[data-side]");
   if (!field || !event.target.value) return;
   const side = Number(field.dataset.side);
@@ -302,7 +304,7 @@ form.addEventListener("submit", event => {
     codeField.focus();
     return;
   }
-  const fields = { sport: sportField.value, teams: draftTeams, code, stage: stageField.value };
+  const fields = { sport: sportField.value, duration: durationField.valueAsNumber, teams: draftTeams, code, stage: stageField.value };
   if (editingId) Object.assign(state.matches.find(match => match.id === editingId), fields);
   else state.matches.push({ id: crypto.randomUUID(), ...fields, time: null });
   const message = editingId ? "Confronto atualizado." : "Confronto adicionado.";

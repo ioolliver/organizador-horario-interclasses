@@ -7,8 +7,8 @@
 <meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
 <title>Interclasse ETESP · Organizador de jogos</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=5">
-<script type="module" src="app.js?v=5"></script>
+<link rel="stylesheet" href="styles.css?v=6">
+<script type="module" src="app.js?v=6"></script>
 </head>
 <body>
 <header class="masthead">
@@ -35,6 +35,10 @@
           <select id="sport" name="sport" required><option value="">Selecione a modalidade</option></select>
           <p class="sport-meta" id="sport-meta" hidden></p>
           <div class="match-fields">
+            <div>
+              <label for="match-duration">Duração (minutos)</label>
+              <input id="match-duration" name="duration" type="number" inputmode="numeric" min="1" max="1440" step="1" required disabled>
+            </div>
             <div>
               <label for="match-stage">Fase <small>(opcional)</small></label>
               <select id="match-stage" name="stage">
