@@ -75,6 +75,7 @@ export function validate(matches, ignoreSportsConflicts, recoveries = []) {
   }
   const recoveryWindows = recoveries.map(recovery => ({
     room: recovery.room,
+    sports: recovery.sports ?? [],
     start: toMinutes(recovery.start),
     end: toMinutes(recovery.end),
   }));
@@ -107,7 +108,8 @@ export function validate(matches, ignoreSportsConflicts, recoveries = []) {
       }
     }
     for (const recovery of recoveryWindows) {
-      if (rooms.includes(recovery.room) && firstStart < recovery.end && recovery.start < end) {
+      const appliesToSport = !recovery.sports.length || recovery.sports.includes(first.sport);
+      if (appliesToSport && rooms.includes(recovery.room) && firstStart < recovery.end && recovery.start < end) {
         count++;
         const prefix = definiteRooms.get(first.id).includes(recovery.room) ? "" : possibleDependency;
         flag(first, prefix + recovery.room + " em recuperação das " + formatTime(recovery.start) + " às " + formatTime(recovery.end));

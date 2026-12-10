@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=7";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=8";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -53,6 +53,8 @@ const dragPreview = $("#drag-preview");
 document.querySelectorAll("[data-icon]").forEach(node => node.innerHTML = icon(node.dataset.icon));
 sportField.insertAdjacentHTML("beforeend", Object.entries(sports).map(([key, sport]) => '<option value="' + key + '">' + sport.label + '</option>').join(""));
 $("#recovery-room").insertAdjacentHTML("beforeend", roomOptions(classes));
+$("#recovery-sports").innerHTML = Object.entries(sports).map(([key, sport]) =>
+  '<label><input type="checkbox" name="sports" value="' + key + '"> ' + sport.label + '</label>').join("");
 $("#day-start").value = state.dayStart;
 $("#ignore-sports-conflicts").checked = state.ignoreSportsConflicts;
 
@@ -184,6 +186,9 @@ function setRecoveryEditor(recovery = null) {
   $("#recovery-room").value = recovery?.room ?? "";
   $("#recovery-start").value = recovery?.start ?? "";
   $("#recovery-end").value = recovery?.end ?? "";
+  for (const checkbox of recoveryForm.querySelectorAll('input[name="sports"]')) {
+    checkbox.checked = recovery?.sports?.includes(checkbox.value) ?? false;
+  }
   $("#submit-recovery").innerHTML = recovery ? icon("check") + " Salvar recuperação" : icon("plus") + " Adicionar recuperação";
   $("#cancel-recovery").hidden = !recovery;
   recoveryError();
@@ -198,7 +203,10 @@ function renderRecoveries() {
   list.innerHTML = recoveries.map(recovery => {
     const time = formatTime(toMinutes(recovery.start)) + "–" + formatTime(toMinutes(recovery.end));
     const label = recovery.room + ", " + time;
-    return '<li><strong>' + recovery.room + '</strong><span>' + time + '</span>' +
+    const modalities = (recovery.sports ?? []).map(key => sports[key].label);
+    const scope = modalities.length ? modalities.join(", ") : "Todas as modalidades";
+    return '<li><div class="recovery-item"><strong>' + recovery.room + '</strong><span class="recovery-time">' + time + '</span>' +
+      '<span class="recovery-scope">' + scope + '</span></div>' +
       iconButton("edit-recovery", recovery.id, "edit", "Editar recuperação de " + label) +
       iconButton("delete-recovery", recovery.id, "trash", "Excluir recuperação de " + label) + '</li>';
   }).join("");
@@ -319,7 +327,13 @@ $("#cancel-edit").addEventListener("click", () => setEditor());
 recoveryForm.addEventListener("input", () => recoveryError());
 recoveryForm.addEventListener("submit", event => {
   event.preventDefault();
-  const fields = Object.fromEntries(new FormData(recoveryForm));
+  const data = new FormData(recoveryForm);
+  const fields = {
+    room: data.get("room"),
+    start: data.get("start"),
+    end: data.get("end"),
+    sports: data.getAll("sports"),
+  };
   if (fields.start >= fields.end) {
     recoveryError("O horário de fim deve ser depois do início.");
     $("#recovery-end").focus();

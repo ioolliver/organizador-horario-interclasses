@@ -7,8 +7,8 @@
 <meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
 <title>Interclasse ETESP · Organizador de jogos</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=6">
-<script type="module" src="app.js?v=7"></script>
+<link rel="stylesheet" href="styles.css?v=8">
+<script type="module" src="app.js?v=8"></script>
 </head>
 <body>
 <header class="masthead">
@@ -93,10 +93,17 @@
             <div><label for="recovery-room">Turma</label><select id="recovery-room" name="room" required><option value="">Selecione a turma</option></select></div>
             <div><label for="recovery-start">Início</label><input id="recovery-start" name="start" type="time" required></div>
             <div><label for="recovery-end">Fim</label><input id="recovery-end" name="end" type="time" required></div>
-            <button class="button primary" id="submit-recovery" type="submit"><span data-icon="plus"></span> Adicionar recuperação</button>
           </div>
+          <fieldset class="recovery-sports" aria-describedby="recovery-sports-help">
+            <legend>Modalidades afetadas</legend>
+            <p id="recovery-sports-help">Deixe todas desmarcadas para aplicar a recuperação a todas as modalidades.</p>
+            <div id="recovery-sports" class="recovery-sport-options"></div>
+          </fieldset>
           <p class="form-error" id="recovery-error" role="alert" hidden></p>
-          <button class="button subtle" id="cancel-recovery" type="button" hidden>Cancelar edição</button>
+          <div class="recovery-actions">
+            <button class="button primary" id="submit-recovery" type="submit"><span data-icon="plus"></span> Adicionar recuperação</button>
+            <button class="button subtle" id="cancel-recovery" type="button" hidden>Cancelar edição</button>
+          </div>
         </form>
         <ul id="recovery-list" class="recovery-list" aria-label="Recuperações cadastradas" hidden></ul>
       </details>
