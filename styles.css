@@ -90,6 +90,17 @@ select option { color: var(--ink); }
 .pending-card:first-child { margin-top: 6px; }
 .pending-card:last-child { border-bottom: 0; padding-bottom: 0; }
 .pending-preview { margin-top: 8px; font-size: .875rem; }
+.personal-note { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fafbf8; }
+.personal-note summary { padding: 7px 8px; color: var(--muted); font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.personal-level { display: inline-block; margin-left: 5px; padding: 2px 5px; border-radius: 4px; line-height: 1.3; }
+.personal-level[data-level="restricted"] { background: #fbe3e1; color: #85262c; }
+.personal-level[data-level="moderate"] { background: #ffedc7; color: #6c4611; }
+.personal-level[data-level="relaxed"] { background: #e1f1df; color: #2b5739; }
+.personal-note-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; }
+.personal-note[open] .personal-note-preview { display: none; }
+.personal-note-fields { display: grid; gap: 8px; padding: 0 8px 8px; }
+.personal-note-fields textarea { display: block; width: 100%; margin-top: 4px; padding: 7px; border: 1px solid #cdd8cd; border-radius: 8px; background: #fff; color: var(--ink); font-weight: 400; resize: vertical; }
+
 .preview-status { display: flex; align-items: center; gap: 5px; color: var(--muted); }
 .preview-status svg { color: #315a3b; }
 .preview-warning { padding: 7px 8px; border: 1px solid #efd0a0; border-radius: 7px; background: #fff7e9; color: #71470f; }

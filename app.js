@@ -20,6 +20,11 @@ const outlines = {
 const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + outlines[name] + '</svg>';
 const $ = selector => document.querySelector(selector);
 const storageKey = "etesp-interclasse-v1";
+const personalLevels = new Map([
+  ["restricted", "Jogo restrito"],
+  ["moderate", "Jogo mediamente restrito"],
+  ["relaxed", "Jogo tranquilo"],
+]);
 const phaseStyles = new Map([
   ["FINAL", "final"],
   ["SEMIFINAL", "semifinal"],
@@ -171,9 +176,33 @@ function syncAllPendingTime() {
   if (allPendingTime.value !== sharedTime) allPendingTime.value = sharedTime;
 }
 
+function renderPersonalNote(match, open) {
+  const options = [...personalLevels].map(([value, label]) =>
+    '<option value="' + value + '">' + label + '</option>').join("");
+  return '<details class="personal-note" data-personal-match="' + match.id + '"' + (open ? ' open' : '') + '>' +
+    '<summary><span>Anotação pessoal</span><span class="personal-level" hidden></span>' +
+    '<span class="personal-note-preview" hidden></span></summary>' +
+    '<div class="personal-note-fields">' +
+    '<label>Nível de restrição<select data-personal-field="personalLevel"><option value="">Sem etiqueta</option>' + options + '</select></label>' +
+    '<label>Anotação<textarea data-personal-field="personalNote" rows="2" placeholder="Ex. Tem que acontecer entre 9:30 e 11:00"></textarea></label>' +
+    '</div></details>';
+}
+
+function updatePersonalNoteSummary(details, match) {
+  const level = details.querySelector(".personal-level");
+  level.textContent = personalLevels.get(match.personalLevel) ?? "";
+  level.dataset.level = match.personalLevel ?? "";
+  level.hidden = !level.textContent;
+  const preview = details.querySelector(".personal-note-preview");
+  preview.textContent = match.personalNote?.trim() ?? "";
+  preview.hidden = !preview.textContent;
+}
+
 function renderBacklog() {
   const byId = matchIndex(state.matches);
   const pending = state.matches.filter(match => match.time === null);
+  const openNotes = new Set([...backlog.querySelectorAll("[data-personal-match][open]")]
+    .map(details => details.dataset.personalMatch));
   $("#pending-count").textContent = pending.length;
   backlog.innerHTML = pending.length ? pending.map(match => {
     const time = match.pendingTime ?? suggestTime(state.matches, match, state.dayStart);
@@ -181,8 +210,15 @@ function renderBacklog() {
       '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" data-pending-game="' + match.id + '" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + time + '" required>' +
       '<button type="button" class="button schedule" data-action="schedule" data-id="' + match.id + '">Agendar</button>' +
       iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div>' +
-      '<div class="pending-preview" role="status">' + pendingPreview(match, time) + '</div></article>';
+      '<div class="pending-preview" role="status">' + pendingPreview(match, time) + '</div>' +
+      renderPersonalNote(match, openNotes.has(match.id)) + '</article>';
   }).join("") : '<div class="pending-empty">' + icon("list") + '<p>Nenhum confronto a agendar.</p></div>';
+  for (const details of backlog.querySelectorAll("[data-personal-match]")) {
+    const match = byId.get(details.dataset.personalMatch);
+    details.querySelector("select").value = match.personalLevel ?? "";
+    details.querySelector("textarea").value = match.personalNote ?? "";
+    updatePersonalNoteSummary(details, match);
+  }
   syncAllPendingTime();
 }
 
@@ -428,6 +464,15 @@ allPendingTime.addEventListener("input", () => {
 });
 
 backlog.addEventListener("input", event => {
+  const field = event.target.dataset.personalField;
+  if (field) {
+    const details = event.target.closest("[data-personal-match]");
+    const match = state.matches.find(item => item.id === details.dataset.personalMatch);
+    match[field] = event.target.value;
+    updatePersonalNoteSummary(details, match);
+    persist();
+    return;
+  }
   const matchId = event.target.dataset.pendingGame;
   if (!matchId) return;
   const match = state.matches.find(item => item.id === matchId);
