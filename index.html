@@ -7,8 +7,8 @@
 <meta name="description" content="Organize os confrontos e os horários do interclasse da ETESP.">
 <title>Interclasse ETESP · Organizador de jogos</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css?v=8">
-<script type="module" src="app.js?v=8"></script>
+<link rel="stylesheet" href="styles.css?v=9">
+<script type="module" src="app.js?v=9"></script>
 </head>
 <body>
 <header class="masthead">
@@ -66,6 +66,11 @@
       </section>
       <section class="panel backlog">
         <div class="section-title"><span class="section-icon" data-icon="list"></span><h2>A agendar</h2><span class="count" id="pending-count">0</span></div>
+        <div id="bulk-pending-time" class="bulk-pending-time" hidden>
+          <label for="all-pending-time">Horário para todos os pendentes</label>
+          <input id="all-pending-time" type="time" aria-describedby="bulk-pending-help">
+          <p id="bulk-pending-help">Cada prévia compara um jogo com a grade atual.</p>
+        </div>
         <div id="backlog"></div>
       </section>
     </aside>

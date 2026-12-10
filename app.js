@@ -47,6 +47,7 @@ const codeField = $("#match-code");
 const form = $("#match-form");
 const recoveryForm = $("#recovery-form");
 const backlog = $("#backlog");
+const allPendingTime = $("#all-pending-time");
 const courtGrid = $("#courts");
 const dragPreview = $("#drag-preview");
 
@@ -162,6 +163,14 @@ function pendingPreview(match, time) {
   return '<div class="preview-warning"><strong>Conflitos nesse horário</strong>' + conflictList(alerts) + '</div>';
 }
 
+function syncAllPendingTime() {
+  const inputs = [...backlog.querySelectorAll("[data-pending-game]")];
+  const firstTime = inputs[0]?.value ?? "";
+  const sharedTime = inputs.every(input => input.value === firstTime) ? firstTime : "";
+  $("#bulk-pending-time").hidden = !inputs.length;
+  if (allPendingTime.value !== sharedTime) allPendingTime.value = sharedTime;
+}
+
 function renderBacklog() {
   const byId = matchIndex(state.matches);
   const pending = state.matches.filter(match => match.time === null);
@@ -174,6 +183,7 @@ function renderBacklog() {
       iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div>' +
       '<div class="pending-preview" role="status">' + pendingPreview(match, time) + '</div></article>';
   }).join("") : '<div class="pending-empty">' + icon("list") + '<p>Nenhum confronto a agendar.</p></div>';
+  syncAllPendingTime();
 }
 
 function recoveryError(message = "") {
@@ -407,6 +417,16 @@ document.querySelector(".workspace").addEventListener("click", event => {
   renderSchedule();
 });
 
+allPendingTime.addEventListener("input", () => {
+  const time = allPendingTime.value;
+  if (!time) return;
+  for (const match of state.matches) {
+    if (match.time === null) match.pendingTime = time;
+  }
+  persist();
+  renderBacklog();
+});
+
 backlog.addEventListener("input", event => {
   const matchId = event.target.dataset.pendingGame;
   if (!matchId) return;
@@ -414,6 +434,7 @@ backlog.addEventListener("input", event => {
   match.pendingTime = event.target.value;
   const preview = event.target.closest(".pending-card").querySelector(".pending-preview");
   preview.innerHTML = pendingPreview(match, match.pendingTime);
+  syncAllPendingTime();
   persist();
 });
 

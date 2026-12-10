@@ -83,6 +83,9 @@ select option { color: var(--ink); }
 .count, .court-count { margin-left: auto; display: grid; place-items: center; flex: none; min-width: 25px; height: 25px; border-radius: 7px; font-size: .8rem; font-weight: 750; background: #edf2ea; color: #3d5a46; }
 .pending-empty { display: grid; justify-items: center; gap: 7px; padding: 21px 8px 12px; font-size: .875rem; color: var(--muted); text-align: center; }
 .pending-empty svg { color: #688271; }
+.bulk-pending-time { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; margin-top: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #f6f8f4; }
+.bulk-pending-time input[type=time] { min-height: 36px; padding: 4px 6px; font-size: .875rem; }
+#bulk-pending-help { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
 .pending-card { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .pending-card:first-child { margin-top: 6px; }
 .pending-card:last-child { border-bottom: 0; padding-bottom: 0; }
