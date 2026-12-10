@@ -51,6 +51,8 @@ export function suggestTime(matches, sport, dayStart) {
   return at + duration <= 1440 ? formatTime(at, true) : "";
 }
 
+const possibleDependency = "POSSÍVEL CONFLITO DE DEPENDÊNCIA · ";
+
 export function validate(matches, allowFoosball, recoveries = []) {
   const schedule = ordered(matches);
   const byId = matchIndex(matches);
@@ -97,7 +99,7 @@ export function validate(matches, allowFoosball, recoveries = []) {
     for (const recovery of recoveryWindows) {
       if (rooms.includes(recovery.room) && firstStart < recovery.end && recovery.start < end) {
         count++;
-        const prefix = definiteRooms.get(first.id).includes(recovery.room) ? "" : "Possível conflito: ";
+        const prefix = definiteRooms.get(first.id).includes(recovery.room) ? "" : possibleDependency;
         flag(first, prefix + recovery.room + " em recuperação das " + formatTime(recovery.start) + " às " + formatTime(recovery.end));
       }
     }
@@ -117,7 +119,7 @@ export function validate(matches, allowFoosball, recoveries = []) {
       const possible = shared.filter(room => !fixed.includes(room));
       const labels = [];
       if (fixed.length) labels.push(fixed.join(", "));
-      if (possible.length) labels.push("Possível conflito: " + possible.join(", "));
+      if (possible.length) labels.push(possibleDependency + possible.join(", "));
       const foosballException = allowFoosball && (first.sport === "pebolim" || second.sport === "pebolim");
       const consecutive = start === end && shared.length && firstSport.groups.some(group => secondSport.groups.includes(group));
       const reasons = [];

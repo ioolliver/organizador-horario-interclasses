@@ -204,5 +204,8 @@ dialog textarea { width: 100%; padding: 9px; border: 1px solid #cdd8cd; border-r
 .match-fields small { color: var(--muted); font-weight: 500; }
 #match-code { width: 100%; min-height: 41px; margin-top: 6px; padding: 7px 10px; border: 1px solid #cdd8cd; border-radius: 8px; color: var(--ink); background: #fcfdfb; text-transform: uppercase; }
 .match-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.match-badge { display: inline-block; padding: 2px 6px; border-radius: 5px; background: #edf3e9; color: #355d42; font-size: .75rem; font-weight: 750; }
+.match-badge { display: inline-block; padding: 3px 7px; border: 1px solid transparent; border-radius: 5px; font-size: .8125rem; font-weight: 750; }
+.match-badge.phase-final { color: #603500; background: #ffe39b; border-color: #e6b44d; }
+.match-badge.phase-semifinal { color: #4d2a74; background: #eee0ff; border-color: #cbb0ea; }
+.match-badge.phase-quarterfinal { color: #124f47; background: #c9f1e7; border-color: #92d0c2; }
 .match-badge.code { color: #3c5687; background: #e9eef9; }

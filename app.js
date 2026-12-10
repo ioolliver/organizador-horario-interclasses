@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js?v=2";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -20,6 +20,11 @@ const outlines = {
 const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + outlines[name] + '</svg>';
 const $ = selector => document.querySelector(selector);
 const storageKey = "etesp-interclasse-v1";
+const phaseStyles = new Map([
+  ["FINAL", "final"],
+  ["SEMIFINAL", "semifinal"],
+  ["QUARTAS DE FINAL", "quarterfinal"],
+]);
 let state = { matches: [], dayStart: "07:00", allowFoosball: false, recoveries: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -40,6 +45,7 @@ const stageField = $("#match-stage");
 const codeField = $("#match-code");
 const form = $("#match-form");
 const recoveryForm = $("#recovery-form");
+const backlog = $("#backlog");
 const courtGrid = $("#courts");
 const dragPreview = $("#drag-preview");
 
@@ -130,7 +136,8 @@ function iconButton(type, id, name, label) {
 function matchLabel(match, byId) {
   const [first, second] = match.teams.map(team => teamLabel(team, byId));
   const code = match.code ? '<span class="match-badge code">' + match.code + '</span>' : "";
-  const stage = match.stage ? '<span class="match-badge">' + match.stage + '</span>' : "";
+  const phaseStyle = phaseStyles.get(match.stage);
+  const stage = phaseStyle ? '<span class="match-badge phase-' + phaseStyle + '">' + match.stage + '</span>' : "";
   return '<h3 class="match-title">' + first + ' <span class="versus">×</span> ' + second + '</h3>' +
     (code || stage ? '<div class="match-badges">' + code + stage + '</div>' : "");
 }
@@ -143,11 +150,11 @@ function renderBacklog() {
   const byId = matchIndex(state.matches);
   const pending = state.matches.filter(match => match.time === null);
   $("#pending-count").textContent = pending.length;
-  $("#backlog").innerHTML = pending.length ? pending.map(match => {
+  backlog.innerHTML = pending.length ? pending.map(match => {
     const sport = sports[match.sport];
-    const suggested = suggestTime(state.matches, match.sport, state.dayStart);
+    const time = match.pendingTime ?? suggestTime(state.matches, match.sport, state.dayStart);
     return '<article class="pending-card">' + matchLabel(match, byId) + sportLabel(sport) +
-      '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + suggested + '" required>' +
+      '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" data-pending-game="' + match.id + '" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + time + '" required>' +
       '<button type="button" class="button schedule" data-action="schedule" data-id="' + match.id + '">Agendar</button>' +
       iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div></article>';
   }).join("") : '<div class="pending-empty">' + icon("list") + '<p>Nenhum confronto a agendar.</p></div>';
@@ -340,6 +347,7 @@ document.querySelector(".workspace").addEventListener("click", event => {
       const time = document.getElementById("pick-" + match.id);
       if (!time.reportValidity()) return;
       match.time = time.value;
+      delete match.pendingTime;
       notify("Jogo agendado.");
       break;
     }
@@ -350,6 +358,14 @@ document.querySelector(".workspace").addEventListener("click", event => {
   }
   persist();
   renderSchedule();
+});
+
+backlog.addEventListener("change", event => {
+  const matchId = event.target.dataset.pendingGame;
+  if (!matchId) return;
+  const match = state.matches.find(item => item.id === matchId);
+  match.pendingTime = event.target.value;
+  persist();
 });
 
 $("#day-start").addEventListener("change", event => {
