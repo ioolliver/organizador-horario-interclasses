@@ -77,6 +77,7 @@ export function validate(matches, ignoreSportsConflicts, recoveries = []) {
     end: toMinutes(recovery.end),
   }));
   const byMatch = new Map();
+  const bySource = new Map();
   let count = 0;
   const flag = (match, message) => {
     if (!byMatch.has(match.id)) byMatch.set(match.id, []);
@@ -96,6 +97,11 @@ export function validate(matches, ignoreSportsConflicts, recoveries = []) {
         count++;
         flag(first, !source?.time ? "Agende " + sourceName + " antes deste jogo."
           : sourceName + " só termina às " + formatTime(endTime(source)) + ".");
+        if (source?.time) {
+          if (!bySource.has(source.id)) bySource.set(source.id, []);
+          const dependent = first.code || matchTitle(first, byId);
+          bySource.get(source.id).push(dependent + " depende deste jogo e começa às " + formatTime(firstStart) + ", antes do seu término às " + formatTime(endTime(source)) + ".");
+        }
       }
     }
     for (const recovery of recoveryWindows) {
@@ -140,7 +146,13 @@ export function validate(matches, ignoreSportsConflicts, recoveries = []) {
       }
     }
   }
-  return { byMatch, count };
+  return { byMatch, bySource, count };
+}
+
+export function previewConflicts(matches, match, time, ignoreSportsConflicts, recoveries = []) {
+  const proposed = matches.map(item => item.id === match.id ? { ...item, time } : item);
+  const { byMatch, bySource } = validate(proposed, ignoreSportsConflicts, recoveries);
+  return [...(byMatch.get(match.id) ?? []), ...(bySource.get(match.id) ?? [])];
 }
 
 export function exportSchedule(matches) {

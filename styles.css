@@ -86,6 +86,11 @@ select option { color: var(--ink); }
 .pending-card { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .pending-card:first-child { margin-top: 6px; }
 .pending-card:last-child { border-bottom: 0; padding-bottom: 0; }
+.pending-preview { margin-top: 8px; font-size: .875rem; }
+.preview-status { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.preview-status svg { color: #315a3b; }
+.preview-warning { padding: 7px 8px; border: 1px solid #efd0a0; border-radius: 7px; background: #fff7e9; color: #71470f; }
+.preview-warning .conflicts { margin-top: 4px; padding-top: 0; border-top: 0; color: inherit; }
 .pending-controls { margin-top: 10px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .pending-controls input { padding: 4px 6px; min-height: 36px; font-size: .875rem; }
 .schedule { background: #e9f2e5; color: #26492f; min-height: 36px; padding-inline: 8px; }

@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js?v=4";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=5";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -146,6 +146,17 @@ function sportLabel(sport) {
   return '<p class="match-sport">' + sport.label + ' <span>·</span> ' + sport.duration + ' min</p>';
 }
 
+function conflictList(alerts) {
+  return '<ul class="conflicts">' + alerts.map(alert => '<li>' + icon("alert") + '<span>' + alert + '</span></li>').join("") + '</ul>';
+}
+
+function pendingPreview(match, time) {
+  if (!time) return '<p class="preview-status">Escolha um horário para conferir os conflitos.</p>';
+  const alerts = previewConflicts(state.matches, match, time, state.ignoreSportsConflicts, state.recoveries);
+  if (!alerts.length) return '<p class="preview-status">' + icon("check") + ' Sem conflitos nesse horário</p>';
+  return '<div class="preview-warning"><strong>Conflitos nesse horário</strong>' + conflictList(alerts) + '</div>';
+}
+
 function renderBacklog() {
   const byId = matchIndex(state.matches);
   const pending = state.matches.filter(match => match.time === null);
@@ -156,7 +167,8 @@ function renderBacklog() {
     return '<article class="pending-card">' + matchLabel(match, byId) + sportLabel(sport) +
       '<div class="pending-controls"><input id="pick-' + match.id + '" type="time" data-pending-game="' + match.id + '" aria-label="Horário de ' + matchTitle(match, byId) + '" value="' + time + '" required>' +
       '<button type="button" class="button schedule" data-action="schedule" data-id="' + match.id + '">Agendar</button>' +
-      iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div></article>';
+      iconButton("edit", match.id, "edit", "Editar confronto") + iconButton("delete", match.id, "trash", "Excluir confronto") + '</div>' +
+      '<div class="pending-preview" role="status">' + pendingPreview(match, time) + '</div></article>';
   }).join("") : '<div class="pending-empty">' + icon("list") + '<p>Nenhum confronto a agendar.</p></div>';
 }
 
@@ -198,7 +210,7 @@ function renderGame(match, byId, alerts, canSwap) {
     iconButton("unschedule", match.id, "remove", "Voltar para A agendar") + '</div>' +
     matchLabel(match, byId) + sportLabel(sports[match.sport]) +
     '<div class="game-edit"><label for="time-' + match.id + '">Alterar início</label><input id="time-' + match.id + '" type="time" data-game="' + match.id + '" value="' + match.time + '" required></div>' +
-    (alerts.length ? '<ul class="conflicts">' + alerts.map(alert => '<li>' + icon("alert") + '<span>' + alert + '</span></li>').join("") + '</ul>' : "") + '</article>';
+    (alerts.length ? conflictList(alerts) : "") + '</article>';
 }
 
 function renderAgenda() {
@@ -316,7 +328,7 @@ recoveryForm.addEventListener("submit", event => {
   else state.recoveries.push({ id: crypto.randomUUID(), ...fields });
   setRecoveryEditor();
   renderRecoveries();
-  renderAgenda();
+  renderSchedule();
   $("#recovery-room").focus();
   notify(message);
   persist();
@@ -341,7 +353,7 @@ document.querySelector(".workspace").addEventListener("click", event => {
       state.recoveries = state.recoveries.filter(item => item !== recovery);
       if (editingRecoveryId === recovery.id) setRecoveryEditor();
       renderRecoveries();
-      renderAgenda();
+      renderSchedule();
       $("#recovery-room").focus();
       notify("Recuperação excluída.");
       persist();
@@ -379,11 +391,13 @@ document.querySelector(".workspace").addEventListener("click", event => {
   renderSchedule();
 });
 
-backlog.addEventListener("change", event => {
+backlog.addEventListener("input", event => {
   const matchId = event.target.dataset.pendingGame;
   if (!matchId) return;
   const match = state.matches.find(item => item.id === matchId);
   match.pendingTime = event.target.value;
+  const preview = event.target.closest(".pending-card").querySelector(".pending-preview");
+  preview.innerHTML = pendingPreview(match, match.pendingTime);
   persist();
 });
 
@@ -400,7 +414,7 @@ $("#day-start").addEventListener("change", event => {
 $("#ignore-sports-conflicts").addEventListener("change", event => {
   state.ignoreSportsConflicts = event.target.checked;
   persist();
-  renderAgenda();
+  renderSchedule();
 });
 
 function selectGame(card) {
