@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=6";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchDuration, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, previewConflicts, exportSchedule } from "./schedule.js?v=7";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',

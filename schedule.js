@@ -166,7 +166,8 @@ export function exportSchedule(matches) {
       .map(match => {
         const labels = [match.code, match.stage].filter(Boolean);
         const suffix = labels.length ? " [" + labels.join(" · ") + "]" : "";
-        return formatTime(toMinutes(match.time)) + " - " + matchTitle(match, byId) + suffix;
+        const modality = sports[match.sport].label.toLocaleUpperCase("pt-BR");
+        return modality + " - " + formatTime(toMinutes(match.time)) + " - " + matchTitle(match, byId) + suffix;
       }),
   ].join("\n")).join("\n\n");
 }
