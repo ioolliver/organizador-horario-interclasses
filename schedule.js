@@ -53,8 +53,9 @@ export function suggestTime(matches, sport, dayStart) {
 
 const possibleDependency = "POSSÍVEL CONFLITO DE DEPENDÊNCIA · ";
 
-export function validate(matches, allowFoosball, recoveries = []) {
-  const schedule = ordered(matches);
+export function validate(matches, ignoreSportsConflicts, recoveries = []) {
+  const isIgnored = match => ignoreSportsConflicts && (match.sport === "pebolim" || match.sport === "badminton");
+  const schedule = ordered(matches.filter(match => !isIgnored(match)));
   const byId = matchIndex(matches);
   const definiteRooms = new Map(matches.map(match => [match.id, match.teams.flat().filter(entry => typeof entry === "string")]));
   const possibleRooms = new Map();
@@ -89,6 +90,7 @@ export function validate(matches, allowFoosball, recoveries = []) {
     const firstSources = winnerSources(first);
     for (const sourceId of firstSources) {
       const source = byId.get(sourceId);
+      if (source && isIgnored(source)) continue;
       const sourceName = source?.code ?? "jogo de origem";
       if (!source?.time || endTime(source) > firstStart) {
         count++;
@@ -120,11 +122,10 @@ export function validate(matches, allowFoosball, recoveries = []) {
       const labels = [];
       if (fixed.length) labels.push(fixed.join(", "));
       if (possible.length) labels.push(possibleDependency + possible.join(", "));
-      const foosballException = allowFoosball && (first.sport === "pebolim" || second.sport === "pebolim");
       const consecutive = start === end && shared.length && firstSport.groups.some(group => secondSport.groups.includes(group));
       const reasons = [];
       if (start < end && sameCourt) reasons.push("Quadra ocupada");
-      if (start < end && !sameCourt && shared.length && !foosballException) {
+      if (start < end && !sameCourt && shared.length) {
         reasons.push(...labels.map(label => label + " em duas quadras ao mesmo tempo"));
       }
       if (consecutive) {

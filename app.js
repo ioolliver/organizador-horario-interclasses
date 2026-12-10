@@ -1,4 +1,4 @@
-import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js?v=2";
+import { courts, sports, classes, toMinutes, formatTime, endTime, matchTitle, teamLabel, entryLabel, matchIndex, winnerSources, dependsOn, ordered, suggestTime, validate, exportSchedule } from "./schedule.js?v=4";
 
 const outlines = {
   whistle: '<path d="m14 7 6-4 2 3-6 4m-2-3H9a6 6 0 1 0 6 6v-2l3-2m-5 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>',
@@ -25,7 +25,7 @@ const phaseStyles = new Map([
   ["SEMIFINAL", "semifinal"],
   ["QUARTAS DE FINAL", "quarterfinal"],
 ]);
-let state = { matches: [], dayStart: "07:00", allowFoosball: false, recoveries: [] };
+let state = { matches: [], dayStart: "07:00", ignoreSportsConflicts: false, recoveries: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved && Array.isArray(saved.matches)) state = { ...state, ...saved };
@@ -53,7 +53,7 @@ document.querySelectorAll("[data-icon]").forEach(node => node.innerHTML = icon(n
 sportField.insertAdjacentHTML("beforeend", Object.entries(sports).map(([key, sport]) => '<option value="' + key + '">' + sport.label + '</option>').join(""));
 $("#recovery-room").insertAdjacentHTML("beforeend", roomOptions(classes));
 $("#day-start").value = state.dayStart;
-$("#foosball").checked = state.allowFoosball;
+$("#ignore-sports-conflicts").checked = state.ignoreSportsConflicts;
 
 function persist() {
   try {
@@ -208,7 +208,7 @@ function renderAgenda() {
   const startTimes = [...new Set(schedule.map(match => match.time))];
   const rows = startTimes.length ? startTimes : [null];
   courtGrid.style.setProperty("--court-rows", rows.length + 1);
-  const { byMatch, count } = validate(state.matches, state.allowFoosball, state.recoveries);
+  const { byMatch, count } = validate(state.matches, state.ignoreSportsConflicts, state.recoveries);
   const status = $("#agenda-status");
   status.className = "agenda-status" + (count ? " warning" : "");
   status.innerHTML = count
@@ -397,8 +397,8 @@ $("#day-start").addEventListener("change", event => {
   renderBacklog();
 });
 
-$("#foosball").addEventListener("change", event => {
-  state.allowFoosball = event.target.checked;
+$("#ignore-sports-conflicts").addEventListener("change", event => {
+  state.ignoreSportsConflicts = event.target.checked;
   persist();
   renderAgenda();
 });
